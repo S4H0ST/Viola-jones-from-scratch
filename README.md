@@ -39,12 +39,15 @@ viola-jones-from-scratch/
 ├── .gitignore
 ├── data/                  # dataset (not tracked by git)
 │   └── README.md          # download instructions
-├── notebooks/
-│   ├── 01_integral_image.ipynb
-│   ├── 02_haar_features.ipynb
-│   ├── 03_adaboost.ipynb
-│   ├── 04_cascade.ipynb
-│   └── 05_demo_and_comparison.ipynb
+├── tutorials/                 # py:percent scripts (markdown-only cells)
+│   ├── 01_integral_image.py
+│   ├── 02_haar_features.py
+│   ├── 03_dataset.py
+│   ├── 04_adaboost.py
+│   ├── 05_cascade.py
+│   ├── 06_detector.py
+│   └── 07_comparison.py
+├── tests/                     # pytest suite
 ├── src/
 │   ├── integral.py        # integral image and rectangle sums
 │   ├── haar.py            # feature generation and evaluation
@@ -62,13 +65,15 @@ viola-jones-from-scratch/
  
 ## Project parts
  
-| Part | Notebook | Module | Key idea |
+| Part | Tutorial | Module | Key idea |
 |---|---|---|---|
 | 1. Integral image | `01` | `integral.py` | 4 memory lookups per rectangle |
 | 2. Haar-like features | `02` | `haar.py` | Difference between light and dark rectangle sums |
-| 3. AdaBoost | `03` | `adaboost.py` | Combine weak classifiers by re-weighting errors |
-| 4. Cascade | `04` | `cascade.py` | Reject the easy cases early, spend compute on the hard ones |
-| 5. Detection and demo | `05` | `detector.py` | Sliding window + non-maximum suppression |
+| 3. Dataset | `03` | `utils.py` | LFW faces + background negatives, 24×24 windows |
+| 4. AdaBoost | `04` | `adaboost.py` | Combine weak classifiers by re-weighting errors |
+| 5. Cascade | `05` | `cascade.py` | Reject the easy cases early, spend compute on the hard ones |
+| 6. Detector | `06` | `detector.py` | Sliding window + non-maximum suppression |
+| 7. Demo & comparison | `07` | — | Speed and accuracy vs. `cv2.CascadeClassifier` |
  
 ## Quick start
  
@@ -98,8 +103,35 @@ python scripts/demo.py --webcam
 - [ ] Multi-scale detector + NMS
 - [ ] Comparison with `cv2.CascadeClassifier`
 - [ ] Demo GIF
+## Dataset
+
+This project uses the **Labeled Faces in the Wild (LFW)** dataset as positive
+samples (faces) and random crops from background images as negatives.
+
+| | Details |
+|---|---|
+| **Name** | Labeled Faces in the Wild (LFW) |
+| **Source** | <http://vis-www.cs.umass.edu/lfw/> |
+| **Download** | Automatic via `sklearn.datasets.fetch_lfw_people()` |
+| **Size** | ~200 MB on first run (cached in `~/scikit_learn_data/`) |
+| **Licence** | Unrestricted for research/educational use |
+
+The dataset is downloaded automatically the first time you run step 3 (`src/utils.py`).
+No manual download is needed; scikit-learn handles it transparently.
+
+```python
+from sklearn.datasets import fetch_lfw_people
+lfw = fetch_lfw_people(min_faces_per_person=20, resize=0.4)
+```
+
+Negatives (non-face patches) are extracted at random from the background
+images in the [MIT Indoor Scenes](http://web.mit.edu/torralba/www/indoor.html)
+dataset, or from any collection of images without faces — the training script
+(`scripts/train.py`) accepts a `--negatives-dir` argument.
+
 ## References
  
 - P. Viola and M. Jones, *Rapid Object Detection using a Boosted Cascade of Simple Features*, CVPR 2001.
 - Y. Freund and R. Schapire, *A decision-theoretic generalization of on-line learning and an application to boosting*, 1997.
+- G. B. Huang, M. Ramesh, T. Berg, and E. Learned-Miller, *Labeled Faces in the Wild: A Database for Studying Face Recognition in Unconstrained Environments*, UMass Amherst TR 07-49, 2007.
 
