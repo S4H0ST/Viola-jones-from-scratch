@@ -1,40 +1,59 @@
 # viola-jones-from-scratch
 
-Implementación didáctica de **Viola-Jones** desde cero: imagen integral + features de Haar + AdaBoost + cascade de clasificadores.
+Demo didáctica de **Viola-Jones** (detección de caras) construida **paso a paso desde cero**: imagen integral → features de Haar → AdaBoost → detector con ventana deslizante.
 
-> Solo NumPy para el núcleo; OpenCV únicamente para I/O y visualización.
-
----
-
-## ¿Qué hace el proyecto?
-
-1. Calcula la **imagen integral** para sumar cualquier rectángulo en O(1).
-2. Genera **features de Haar** (2, 3 y 4 rectángulos) sobre ventanas 24×24.
-3. Entrena un ensemble **AdaBoost** de *decision stumps* (un umbral sobre una feature).
-4. Encadena varios clasificadores en una **cascade** que rechaza rápidamente las ventanas sin cara.
-5. Detecta caras con una **ventana deslizante multi-escala** en imágenes o webcam.
-6. Compara el resultado contra la cascade preentrenada de OpenCV.
+> El núcleo está en NumPy. OpenCV solo se usa al final, para comparar con su cascade preentrenada.
 
 ---
 
-## Librerías
+## La idea en 30 segundos
 
-| Librería | Para qué se usa |
+Una cara tiene patrones de contraste muy marcados: los ojos son más oscuros que las mejillas y el puente de la nariz es más claro que los ojos. Viola-Jones detecta esos patrones con rectángulos blancos y negros, y para hacerlo rápido se apoya en tres ideas:
+
+| Idea | Qué resuelve |
 |---|---|
-| `numpy` | Imagen integral, features y AdaBoost (el núcleo del proyecto) |
-| `opencv-python` | I/O de imagen/webcam, dibujar cajas, comparar con la cascade de OpenCV |
-| `matplotlib` | Visualizar features de Haar y curvas de entrenamiento |
-| `scikit-learn` | Solo para descargar el dataset LFW y calcular métricas |
-| `tqdm` | Barras de progreso en el entrenamiento |
-| `jupyter` | Notebooks explicativos |
+| **Imagen integral** | sumar los píxeles de cualquier rectángulo en O(1), con cuatro lecturas |
+| **Features de Haar** | medir contraste como `suma(zona blanca) − suma(zona negra)` |
+| **AdaBoost** | de más de 150 000 features posibles, elegir las pocas que mejor distinguen caras de no-caras |
 
-```bash
-pip install -r requirements.txt
+```
+imagen → imagen integral → 158 236 features de Haar → AdaBoost → detector
 ```
 
 ---
 
-## Estructura actual del repositorio
+## Estado del proyecto
+
+Todo vive en **un único notebook**, que se ejecuta de arriba abajo. Las funciones se definen dentro de él.
+
+| Sección | Contenido | Estado |
+|---|---|---|
+| 1. Imagen integral | `integralImage`, `rect_sum`, `rect_sum_batch` | ✅ |
+| 2. Features de Haar | los 4 tipos (A, B, C, D) y su evaluación vectorizada | ✅ |
+| 3. Dataset y AdaBoost | carga de caras y no-caras, matriz de features, entrenamiento | 🔄 en curso |
+| 4. Detector y comparación | ventana deslizante y comparación con OpenCV | ⬜ |
+
+La **cascade** de clasificadores (descartar rápido las ventanas sin cara) se explica en la presentación, pero no se implementa.
+
+---
+
+## Features de Haar implementadas
+
+Sobre una ventana de **25×25**, cada tipo se coloca en todas las posiciones y tamaños posibles. Blanco suma y negro resta.
+
+| Tipo | Forma | Zonas | Nº de features |
+|---|---|---|---|
+| A | 2 rectángulos en horizontal | `+ −` | 50 700 |
+| B | 2 rectángulos en vertical | `+` arriba, `−` abajo | 50 700 |
+| C | 3 rectángulos en horizontal | `+ − +` | 32 500 |
+| D | 4 rectángulos en cuadrícula | `+ − / − +` | 24 336 |
+| | | **Total** | **158 236** |
+
+Cada feature se describe con una tupla `(row, col, height, width)`. Gracias a `rect_sum_batch`, el valor de las 158 236 features de una imagen se calcula **sin ningún bucle por feature**.
+
+---
+
+## Estructura del repositorio
 
 ```
 viola-jones-from-scratch/
@@ -42,39 +61,42 @@ viola-jones-from-scratch/
 ├── requirements.txt
 ├── .gitignore
 └── tutorials/
-    └── 01_imagen_integral_suma_areas.ipynb  # notebook paso 1 ✓
+    └── 01_imagen_integral_suma_areas.ipynb   # notebook único de la demo
 ```
-
-> Los notebooks son autocontenidos: las funciones se definen dentro del propio notebook.
 
 ---
 
-## Hoja de ruta
+## Cómo ejecutarlo
 
-| Paso | Notebook | Estado |
-|---|---|---|
-| 1. Imagen integral | `01_imagen_integral_suma_areas.ipynb` | ✅ |
-| 2. Features de Haar | `02_haar_features.ipynb` | ⬜ |
-| 3. Dataset | `03_dataset.ipynb` | ⬜ |
-| 4. AdaBoost | `04_adaboost.ipynb` | ⬜ |
-| 5. Cascade | `05_cascade.ipynb` | ⬜ |
-| 6. Detector | `06_detector.ipynb` | ⬜ |
-| 7. Demo y comparación | `07_comparison.ipynb` | ⬜ |
+```bash
+pip install -r requirements.txt
+jupyter notebook tutorials/01_imagen_integral_suma_areas.ipynb
+```
 
 ---
 
 ## Dataset
 
-Las caras positivas provienen del dataset **Labeled Faces in the Wild (LFW)**.
+Caras y no-caras de **LFW** (*Labeled Faces in the Wild*) en la versión que incluye `scikit-image`.
 
 | | |
 |---|---|
-| **Fuente** | <http://vis-www.cs.umass.edu/lfw/> |
-| **Descarga** | Automática con `sklearn.datasets.fetch_lfw_people()` |
-| **Tamaño** | ~200 MB (se cachea en `~/scikit_learn_data/`) |
-| **Licencia** | Libre para uso educativo e investigación |
+| **Carga** | `skimage.data.lfw_subset()` |
+| **Formato** | imágenes en escala de grises de 25×25 |
+| **Descarga** | ninguna: viene incluido con `scikit-image` |
+| **Imagen de prueba** | `skimage.data.astronaut()`, para el detector |
 
-No hace falta descargarlo manualmente; scikit-learn lo gestiona al ejecutar el Paso 3.
+---
+
+## Librerías
+
+| Librería | Para qué se usa |
+|---|---|
+| `numpy` | imagen integral, features y AdaBoost (el núcleo del proyecto) |
+| `matplotlib` | visualizar imágenes, features y resultados |
+| `scikit-image` | cargar el dataset y la imagen de prueba |
+| `opencv-python` | solo para la comparación con la cascade de OpenCV |
+| `jupyter` | ejecutar el notebook |
 
 ---
 
