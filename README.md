@@ -41,25 +41,25 @@ viola-jones-from-scratch/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
-├── src/
-│   └── integral.py        # imagen integral y sumas de rectángulos ✓
 └── tutorials/
     └── 01_imagen_integral_suma_areas.ipynb  # notebook paso 1 ✓
 ```
+
+> Los notebooks son autocontenidos: las funciones se definen dentro del propio notebook.
 
 ---
 
 ## Hoja de ruta
 
-| Paso | Módulo | Notebook | Estado |
-|---|---|---|---|
-| 1. Imagen integral | `src/integral.py` | `01_imagen_integral_suma_areas.ipynb` | ✅ |
-| 2. Features de Haar | `src/haar.py` | `02_haar_features.ipynb` | ⬜ |
-| 3. Dataset | `src/utils.py` | `03_dataset.ipynb` | ⬜ |
-| 4. AdaBoost | `src/adaboost.py` | `04_adaboost.ipynb` | ⬜ |
-| 5. Cascade | `src/cascade.py` | `05_cascade.ipynb` | ⬜ |
-| 6. Detector | `src/detector.py` | `06_detector.ipynb` | ⬜ |
-| 7. Demo y comparación | `scripts/` | `07_comparison.ipynb` | ⬜ |
+| Paso | Notebook | Estado |
+|---|---|---|
+| 1. Imagen integral | `01_imagen_integral_suma_areas.ipynb` | ✅ |
+| 2. Features de Haar | `02_haar_features.ipynb` | ⬜ |
+| 3. Dataset | `03_dataset.ipynb` | ⬜ |
+| 4. AdaBoost | `04_adaboost.ipynb` | ⬜ |
+| 5. Cascade | `05_cascade.ipynb` | ⬜ |
+| 6. Detector | `06_detector.ipynb` | ⬜ |
+| 7. Demo y comparación | `07_comparison.ipynb` | ⬜ |
 
 ---
 
