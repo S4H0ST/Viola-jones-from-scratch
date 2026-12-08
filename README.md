@@ -1,59 +1,70 @@
 # viola-jones-from-scratch
 
-Demo didáctica de **Viola-Jones** (detección de caras) construida **paso a paso desde cero**: imagen integral → features de Haar → AdaBoost → detector con ventana deslizante.
+Educational demo of **Viola-Jones** (face detection) built **step by step from scratch**: integral image → Haar features → AdaBoost → sliding-window detector.
 
-> El núcleo está en NumPy. OpenCV solo se usa al final, para comparar con su cascade preentrenada.
+> The core is plain NumPy. OpenCV is only meant to be used at the end, to compare against its pretrained cascade.
 
 ---
 
-## La idea en 30 segundos
+## The idea in 30 seconds
 
-Una cara tiene patrones de contraste muy marcados: los ojos son más oscuros que las mejillas y el puente de la nariz es más claro que los ojos. Viola-Jones detecta esos patrones con rectángulos blancos y negros, y para hacerlo rápido se apoya en tres ideas:
+A face has strongly contrasted patterns: the eyes are darker than the cheeks, and the bridge of the nose is lighter than the eyes. Viola-Jones detects those patterns with white and black rectangles, and relies on three ideas to make it fast:
 
-| Idea | Qué resuelve |
+| Idea | What it solves |
 |---|---|
-| **Imagen integral** | sumar los píxeles de cualquier rectángulo en O(1), con cuatro lecturas |
-| **Features de Haar** | medir contraste como `suma(zona blanca) − suma(zona negra)` |
-| **AdaBoost** | de más de 150 000 features posibles, elegir las pocas que mejor distinguen caras de no-caras |
+| **Integral image** | sum the pixels of any rectangle in O(1), with four lookups |
+| **Haar features** | measure contrast as `sum(white zone) − sum(black zone)` |
+| **AdaBoost** | out of more than 150,000 possible features, pick the few that best tell faces from non-faces |
 
 ```
-imagen → imagen integral → 158 236 features de Haar → AdaBoost → detector
+image → integral image → 158,236 Haar features → AdaBoost → detector
 ```
 
 ---
 
-## Estado del proyecto
+## Project status
 
-Todo vive en **un único notebook**, que se ejecuta de arriba abajo. Las funciones se definen dentro de él.
+Everything lives in **a single notebook**, which runs from top to bottom. The functions are defined inside it.
 
-| Sección | Contenido | Estado |
+| Section | Content | Status |
 |---|---|---|
-| 1. Imagen integral | `integralImage`, `rect_sum`, `rect_sum_batch` | ✅ |
-| 2. Features de Haar | los 4 tipos (A, B, C, D) y su evaluación vectorizada | ✅ |
-| 3. Dataset y AdaBoost | carga de caras y no-caras, matriz de features, entrenamiento | 🔄 en curso |
-| 4. Detector y comparación | ventana deslizante y comparación con OpenCV | ⬜ |
+| 1. Integral image | `integralImage`, `rect_sum_batch` | ✅ |
+| 2. Haar features | the 4 types (A, B, C, D) and their vectorized evaluation | ✅ |
+| 3. Dataset | LFW faces and non-faces, labels, feature matrix `X_features` (200 × 158,236) | ✅ |
+| 4. AdaBoost | weak classifier (`best_threshold`), weighted `best_stump`, boosting rounds, strong classifier | ✅ |
+| 5. Chosen features | the rectangles selected by AdaBoost drawn over a face | ✅ |
+| 6. Evaluation | 80/80 train, 20/20 test split | ✅ |
+| 7. Detector and comparison | sliding window and comparison with OpenCV | ⬜ |
 
-La **cascade** de clasificadores (descartar rápido las ventanas sin cara) se explica en la presentación, pero no se implementa.
+The **cascade** of classifiers (quickly discarding windows without a face) is explained in the presentation but not implemented.
 
 ---
 
-## Features de Haar implementadas
+## Haar features implemented
 
-Sobre una ventana de **25×25**, cada tipo se coloca en todas las posiciones y tamaños posibles. Blanco suma y negro resta.
+On a **25×25** window, each type is placed at every possible position and size. White adds and black subtracts.
 
-| Tipo | Forma | Zonas | Nº de features |
+| Type | Shape | Zones | Number of features |
 |---|---|---|---|
-| A | 2 rectángulos en horizontal | `+ −` | 50 700 |
-| B | 2 rectángulos en vertical | `+` arriba, `−` abajo | 50 700 |
-| C | 3 rectángulos en horizontal | `+ − +` | 32 500 |
-| D | 4 rectángulos en cuadrícula | `+ − / − +` | 24 336 |
-| | | **Total** | **158 236** |
+| A | 2 rectangles, horizontal | `+ −` | 50,700 |
+| B | 2 rectangles, vertical | `+` on top, `−` below | 50,700 |
+| C | 3 rectangles, horizontal | `+ − +` | 32,500 |
+| D | 4 rectangles, grid | `+ − / − +` | 24,336 |
+| | | **Total** | **158,236** |
 
-Cada feature se describe con una tupla `(row, col, height, width)`. Gracias a `rect_sum_batch`, el valor de las 158 236 features de una imagen se calcula **sin ningún bucle por feature**.
+Each feature is described by a tuple `(row, col, height, width)`. Thanks to `rect_sum_batch`, the value of all 158,236 features of an image is computed **without any per-feature loop**.
 
 ---
 
-## Estructura del repositorio
+## How AdaBoost is used here
+
+1. `best_stump(w)` scans every feature and every cut, and returns the feature + threshold + polarity with the lowest **weighted** error.
+2. `adaboost(n)` repeats that for `n` rounds. After each round, the weights of the images the chosen classifier got right go down, so the next round focuses on the hard ones.
+3. `strong_predict` takes a weighted vote of the chosen classifiers (`alpha` is each one's weight) and returns `1` for face and `0` for non-face.
+
+---
+
+## Repository structure
 
 ```
 viola-jones-from-scratch/
@@ -61,47 +72,49 @@ viola-jones-from-scratch/
 ├── requirements.txt
 ├── .gitignore
 └── tutorials/
-    └── 01_imagen_integral_suma_areas.ipynb   # notebook único de la demo
+    └── 01_imagen_integral_suma_areas.ipynb   # single notebook of the demo
 ```
 
 ---
 
-## Cómo ejecutarlo
+## How to run it
 
 ```bash
 pip install -r requirements.txt
 jupyter notebook tutorials/01_imagen_integral_suma_areas.ipynb
 ```
 
+Computing `X_features` takes a while and needs roughly 250 MB of memory.
+
 ---
 
 ## Dataset
 
-Caras y no-caras de **LFW** (*Labeled Faces in the Wild*) en la versión que incluye `scikit-image`.
+Faces and non-faces from **LFW** (*Labeled Faces in the Wild*), in the version bundled with `scikit-image`.
 
 | | |
 |---|---|
-| **Carga** | `skimage.data.lfw_subset()` |
-| **Formato** | imágenes en escala de grises de 25×25 |
-| **Descarga** | ninguna: viene incluido con `scikit-image` |
-| **Imagen de prueba** | `skimage.data.astronaut()`, para el detector |
+| **Loading** | `skimage.data.lfw_subset()` |
+| **Format** | 25×25 grayscale images (100 faces followed by 100 non-faces) |
+| **Download** | none: it ships with `scikit-image` |
+| **Test image** | `skimage.data.astronaut()`, planned for the detector |
 
 ---
 
-## Librerías
+## Libraries
 
-| Librería | Para qué se usa |
+| Library | What it is used for |
 |---|---|
-| `numpy` | imagen integral, features y AdaBoost (el núcleo del proyecto) |
-| `matplotlib` | visualizar imágenes, features y resultados |
-| `scikit-image` | cargar el dataset y la imagen de prueba |
-| `opencv-python` | solo para la comparación con la cascade de OpenCV |
-| `jupyter` | ejecutar el notebook |
+| `numpy` | integral image, features and AdaBoost (the core of the project) |
+| `matplotlib` | visualizing images, features and results |
+| `scikit-image` | loading the dataset and the test image |
+| `opencv-python` | only for the planned comparison with OpenCV's cascade |
+| `jupyter` | running the notebook |
 
 ---
 
-## Referencias
+## References
 
-- P. Viola y M. Jones, *Rapid Object Detection using a Boosted Cascade of Simple Features*, CVPR 2001.
-- Y. Freund y R. Schapire, *A decision-theoretic generalization of on-line learning and an application to boosting*, 1997.
+- P. Viola and M. Jones, *Rapid Object Detection using a Boosted Cascade of Simple Features*, CVPR 2001.
+- Y. Freund and R. Schapire, *A decision-theoretic generalization of on-line learning and an application to boosting*, 1997.
 - G. B. Huang et al., *Labeled Faces in the Wild*, UMass Amherst TR 07-49, 2007.
