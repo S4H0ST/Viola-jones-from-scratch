@@ -72,7 +72,7 @@ viola-jones-from-scratch/
 ├── requirements.txt
 ├── .gitignore
 └── tutorials/
-    └── 01_imagen_integral_suma_areas.ipynb   # single notebook of the demo
+    └── 01_viola_jones_from_scratch.ipynb   # single notebook of the demo
 ```
 
 ---
@@ -81,7 +81,7 @@ viola-jones-from-scratch/
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook tutorials/01_imagen_integral_suma_areas.ipynb
+jupyter notebook tutorials/01_viola_jones_from_scratch.ipynb
 ```
 
 Computing `X_features` takes a while and needs roughly 250 MB of memory.
